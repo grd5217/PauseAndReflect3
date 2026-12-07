@@ -1,98 +1,92 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Text, View, FlatList, Pressable, StyleSheet } from "react-native";
+import { router } from "expo-router";
+import {useSessions} from "@/context/SessionContext";
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
+//main screen that displays all sessions
+export default function Index() {
+  const {sessions, loading} = useSessions();  //get all sessions
+
+  //display loading message
+  if (loading) {
+    return <Text>Loading sessions...</Text>
   }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
+
+  //render screen
   return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
-}
+    <View style={styles.container}>
+      <Text style={styles.heading}>My Practice Sessions</Text>
 
-export default function HomeScreen() {
-  return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
+      <Pressable style={styles.addButton} onPress={() => router.push("/add-session")}>
+        <Text style={styles.addButtonText}>+ Add Session</Text>
+      </Pressable>
 
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
-
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
-  );
+      <FlatList
+      data={sessions} 
+      keyExtractor={(item) => item.id}
+      renderItem={({item}) => (
+        <Pressable style={styles.sessionCard} onPress={() => router.push(`/session/${item.id}`)}>
+          <Text style={styles.duration}>{item.title}</Text>
+          <Text style={styles.duration}>{item.duration} mins</Text>
+          <Text>Rating: {item.rating}/5</Text>
+          <Text numberOfLines={2}>{item.reflection}</Text>
+          <Text style={styles.date}>{item.date.toLocaleDateString()}</Text>
+        </Pressable>
+      )}
+      ListEmptyComponent={
+        <Text style={styles.emptyText}>No practice sessions yet.  Add your first session!</Text>
+      }
+      />
+    </View>
+  )
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
+    padding: 20, 
+    paddingTop: 60, 
+    backgroundColor: "white"
   },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
-  },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
-  },
-  title: {
-    textAlign: 'center',
-  },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
-  },
+
+  heading: {
+    fontSize: 26, 
+    fontWeight: 'bold', 
+    marginBottom: 20, 
+  }, 
+
+  addButton: {
+    backgroundColor: "#557C65", 
+    padding: 15, 
+    borderRadius: 10, 
+    alignItems: 'center', 
+    marginBottom: 20,
+  }, 
+
+  addButtonText: {
+    color: 'white', 
+    fontSize: 16, 
+    fontWeight: 'bold', 
+  }, 
+
+  sessionCard: {
+    backgroundColor: "white", 
+    padding: 16, 
+    borderRadius: 10, 
+    marginBottom: 12, 
+    gap:6, 
+  }, 
+  duration: {
+    fontSize: 18, 
+    fontWeight: 'bold',
+  }, 
+  date:{
+    color: "#777", 
+    fontSize: 12, 
+  }, 
+  emptyText: {
+    textAlign: "center", 
+    marginTop: 30, 
+    color: "#777"
+  }
 });
